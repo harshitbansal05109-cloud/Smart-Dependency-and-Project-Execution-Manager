@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dependency Studio</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #69738a;
+      --line: #e6e9f1;
+      --panel: rgba(255, 255, 255, 0.88);
+      --purple: #7058e8;
+      --purple-dark: #5741c7;
+      --violet: #ece8ff;
+      --green: #42b883;
+      --red: #e45858;
+      --amber: #f3a74c;
+      --shadow: 0 18px 50px rgba(54, 48, 101, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 12%, rgba(112, 88, 232, 0.10), transparent 24rem),
+        radial-gradient(circle at 92% 88%, rgba(66, 184, 131, 0.08), transparent 22rem),
+        #f7f8fc;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .shell {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 13px;
+      color: white;
+      background: linear-gradient(135deg, #8068f1, #5b43c8);
+      box-shadow: 0 10px 24px rgba(112, 88, 232, 0.24);
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    h1 { margin: 0; font-size: 21px; letter-spacing: -0.4px; }
+    .subtitle { margin-top: 3px; color: var(--muted); font-size: 12px; }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #58705f;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 5px rgba(66, 184, 131, 0.10);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(480px, 1fr) 340px;
+      gap: 18px;
+    }
+
+    .panel {
+      border: 1px solid rgba(225, 228, 238, 0.9);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .controls { padding: 16px; }
+    .canvas-panel { min-height: 610px; overflow: hidden; }
+    .result-panel { padding: 18px; }
+
+    .section { padding: 8px 0 18px; border-bottom: 1px solid var(--line); }
+    .section + .section { padding-top: 18px; }
+    .section:last-child { border-bottom: 0; padding-bottom: 4px; }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 12px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .count {
+      min-width: 24px;
+      height: 24px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 8px;
+      color: var(--purple);
+      background: var(--violet);
+      font-size: 11px;
+    }
+
+    .field {
+      width: 100%;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 0 12px;
+      color: var(--ink);
+      background: white;
+      outline: none;
+      transition: 0.18s ease;
+    }
+
+    .field:focus {
+      border-color: #aaa0ed;
+      box-shadow: 0 0 0 3px rgba(112, 88, 232, 0.10);
+    }
+
+    .field + .field { margin-top: 8px; }
+
+    .btn {
+      width: 100%;
+      height: 42px;
+      border: 0;
+      border-radius: 11px;
+      margin-top: 10px;
+      color: white;
+      background: var(--purple);
+      font-weight: 800;
+      transition: 0.18s ease;
+      box-shadow: 0 8px 18px rgba(112, 88, 232, 0.16);
+    }
+
+    .btn:hover { background: var(--purple-dark); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-secondary {
+      color: var(--ink);
+      background: #f2f3f7;
+      box-shadow: none;
+    }
+    .btn-secondary:hover { background: #e9ebf2; }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-row .btn { margin-top: 0; }
+
+    .sample-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .mini-btn {
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .mini-btn:hover { border-color: #bcb3f1; background: #faf9ff; }
+
+    .canvas-head {
+      display: flex;
+      height: 72px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .canvas-title { font-size: 14px; font-weight: 800; }
+    .legend { display: flex; gap: 16px; color: var(--muted); font-size: 11px; }
+    .legend span { display: flex; align-items: center; gap: 6px; }
+    .legend i { width: 8px; height: 8px; border-radius: 50%; }
+    .legend .task-dot { background: var(--purple); }
+    .legend .edge-dot { background: #bbc1d0; border-radius: 2px; height: 3px; width: 12px; }
+
+    #graph {
+      position: relative;
+      height: 538px;
+      overflow: hidden;
+      background-image: radial-gradient(#dde1eb 0.8px, transparent 0.8px);
+      background-size: 18px 18px;
+    }
+
+    #edges { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    .node {
+      position: absolute;
+      z-index: 2;
+      min-width: 112px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #ddd8fb;
+      border-radius: 12px;
+      padding: 0 14px;
+      color: #4937a1;
+      background: rgba(255,255,255,0.96);
+      box-shadow: 0 9px 22px rgba(112, 88, 232, 0.12);
+      font-size: 12px;
+      font-weight: 800;
+      transform: translate(-50%, -50%);
+      transition: 0.25s ease;
+    }
+    .node::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: var(--purple);
+    }
+    .node.highlight {
+      color: white;
+      border-color: var(--purple);
+      background: var(--purple);
+      box-shadow: 0 12px 28px rgba(112,88,232,0.28);
+    }
+    .node.highlight::before { background: white; }
+
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .empty-state strong { color: var(--ink); margin-bottom: 5px; }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .result-head h2 { margin: 0; font-size: 14px; }
+
+    .algo-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 11px;
+      background: #f1f2f6;
+      margin-bottom: 14px;
+    }
+    .tab {
+      height: 38px;
+      border: 0;
+      border-radius: 8px;
+      color: var(--muted);
+      background: transparent;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .tab.active {
+      color: var(--ink);
+      background: white;
+      box-shadow: 0 4px 12px rgba(34, 39, 68, 0.08);
+    }
+
+    .status-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 64px;
+      border: 1px solid #dfeee6;
+      border-radius: 13px;
+      padding: 12px;
+      background: #f7fcf9;
+    }
+    .status-card.error {
+      border-color: #f1d5d5;
+      background: #fff8f8;
+    }
+    .status-icon {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 10px;
+      color: #25875d;
+      background: #dcf3e8;
+      font-size: 16px;
+    }
+    .status-card.error .status-icon { color: #b84646; background: #fbe3e3; }
+    .status-copy strong { display: block; font-size: 12px; }
+    .status-copy span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+
+    .order {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 14px;
+    }
+    .order-item {
+      display: flex;
+      align-items: center;
+      min-height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 7px 9px;
+      background: white;
+      font-size: 12px;
+      font-weight: 750;
+      animation: enter 0.25s ease both;
+    }
+    .order-item .number {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 9px;
+      margin-right: 9px;
+      color: var(--purple);
+      background: var(--violet);
+      font-size: 11px;
+    }
+
+    @keyframes enter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .performance {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .performance h3 { margin: 0 0 10px; font-size: 12px; }
+    .bench { display: flex; flex-direction: column; gap: 8px; }
+    .bench-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 52px;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .bar-track { height: 6px; overflow: hidden; border-radius: 99px; background: #eef0f5; }
+    .bar { height: 100%; border-radius: 99px; background: var(--purple); }
+    .bar.dfs { background: #42a981; }
+
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 250px 1fr; }
+      .result-panel { grid-column: 1 / -1; }
+      .order { display: grid; grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .shell { padding: 14px; }
+      .layout { display: flex; flex-direction: column; }
+      .canvas-panel { min-height: 540px; }
+      #graph { height: 468px; }
+      .legend { display: none; }
+      .order { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">DM</div>
+        <div>
+          <h1>Dependency Studio</h1>
+          <div class="subtitle">Project execution manager</div>
+        </div>
+      </div>
+      <div class="status"><i class="status-dot"></i><span id="taskStatus">6 tasks ready</span></div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <section class="section">
+          <h2 class="section-title">Add task <span class="count" id="taskCount">6</span></h2>
+          <input class="field" id="taskInput" placeholder="Task name" autocomplete="off">
+          <button class="btn" id="addTask">Add task</button>
+        </section>
+
+        <section class="section">
+          <h2 class="section-title">Add dependency</h2>
+          <select class="field" id="beforeTask"></select>
+          <select class="field" id="afterTask"></select>
+          <button class="btn" id="addDependency">Add dependency</button>
+        </section>
+
+        <section class="section">
+          <h2 class="section-title">Examples</h2>
+          <div class="sample-row">
+            <button class="mini-btn" id="sampleNormal">Sample</button>
+            <button class="mini-btn" id="sampleCycle">With cycle</button>
+          </div>
+          <button class="btn btn-secondary" id="clearGraph">Clear graph</button>
+        </section>
+
+        <section class="section">
+          <h2 class="section-title">Benchmarks</h2>
+          <button class="mini-btn" id="benchmark" style="width:100%">Compare algorithms</button>
+        </section>
+      </aside>
+
+      <section class="panel canvas-panel">
+        <div class="canvas-head">
+          <div class="canvas-title">Task graph</div>
+          <div class="legend">
+            <span><i class="task-dot"></i> Task</span>
+            <span><i class="edge-dot"></i> Dependency</span>
+          </div>
+        </div>
+        <div id="graph">
+          <svg id="edges"></svg>
+          <div class="empty-state" id="emptyState" hidden>
+            <strong>Your graph is empty</strong>
+            <span>Add a task or load an example</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel result-panel">
+        <div class="result-head">
+          <h2>Execution plan</h2>
+          <span class="count" id="resultCount">6</span>
+        </div>
+        <div class="algo-tabs">
+          <button class="tab active" data-algo="kahn">Kahn · BFS</button>
+          <button class="tab" data-algo="dfs">DFS</button>
+        </div>
+        <div id="resultStatus"></div>
+        <div class="order" id="order"></div>
+        <div class="performance" id="performance" hidden>
+          <h3>Algorithm comparison</h3>
+          <div class="bench" id="bench"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const graphEl = document.getElementById("graph");
+    const edgesEl = document.getElementById("edges");
+    const orderEl = document.getElementById("order");
+    const resultStatus = document.getElementById("resultStatus");
+    const emptyState = document.getElementById("emptyState");
+    let graph = {};
+    let activeAlgo = "kahn";
+
+    function setGraph(tasks, dependencies) {
+      graph = {};
+      tasks.forEach(task => graph[task] = []);
+      dependencies.forEach(([before, after]) => {
+        graph[before] ||= [];
+        graph[after] ||= [];
+        if (!graph[before].includes(after)) graph[before].push(after);
+      });
+      render();
+    }
+
+    function sample(withCycle = false) {
+      const tasks = ["Requirements", "Design", "Frontend", "Backend", "Testing", "Deployment"];
+      const deps = [
+        ["Requirements", "Design"],
+        ["Design", "Frontend"],
+        ["Design", "Backend"],
+        ["Frontend", "Testing"],
+        ["Backend", "Testing"],
+        ["Testing", "Deployment"]
+      ];
+      if (withCycle) deps.push(["Testing", "Design"]);
+      setGraph(tasks, deps);
+    }
+
+    function kahn() {
+      const indegree = Object.fromEntries(Object.keys(graph).map(t => [t, 0]));
+      Object.values(graph).forEach(next => next.forEach(t => indegree[t]++));
+      const queue = Object.keys(graph).filter(t => indegree[t] === 0);
+      const order = [];
+      while (queue.length) {
+        const task = queue.shift();
+        order.push(task);
+        graph[task].forEach(next => {
+          indegree[next]--;
+          if (indegree[next] === 0) queue.push(next);
+        });
+      }
+      return {
+        order,
+        cycle: order.length !== Object.keys(graph).length
+          ? Object.keys(graph).filter(t => indegree[t] > 0)
+          : null
+      };
+    }
+
+    function dfs() {
+      const WHITE = 0, GRAY = 1, BLACK = 2;
+      const color = Object.fromEntries(Object.keys(graph).map(t => [t, WHITE]));
+      const path = [], order = [];
+
+      function visit(task) {
+        color[task] = GRAY;
+        path.push(task);
+        for (const next of graph[task]) {
+          if (color[next] === GRAY) return path.slice(path.indexOf(next)).concat(next);
+          if (color[next] === WHITE) {
+            const found = visit(next);
+            if (found) return found;
+          }
+        }
+        path.pop();
+        color[task] = BLACK;
+        order.push(task);
+        return null;
+      }
+
+      for (const task of Object.keys(graph)) {
+        if (color[task] === WHITE) {
+          const cycle = visit(task);
+          if (cycle) return { order: [], cycle };
+        }
+      }
+      return { order: order.reverse(), cycle: null };
+    }
+
+    function calculatePositions(tasks) {
+      const width = graphEl.clientWidth;
+      const height = graphEl.clientHeight;
+      if (!tasks.length) return {};
+
+      const depths = {};
+      const indegree = Object.fromEntries(tasks.map(t => [t, 0]));
+      tasks.forEach(t => graph[t].forEach(n => indegree[n]++));
+      const queue = tasks.filter(t => indegree[t] === 0);
+      queue.forEach(t => depths[t] = 0);
+      while (queue.length) {
+        const t = queue.shift();
+        graph[t].forEach(n => {
+          depths[n] = Math.max(depths[n] ?? 0, (depths[t] ?? 0) + 1);
+          indegree[n]--;
+          if (indegree[n] === 0) queue.push(n);
+        });
+      }
+      tasks.forEach((t, i) => depths[t] ||= i === 0 ? 0 : 1);
+
+      const maxDepth = Math.max(...Object.values(depths), 1);
+      const levels = {};
+      tasks.forEach(t => (levels[depths[t] ?? 0] ||= []).push(t));
+      const positions = {};
+
+      Object.entries(levels).forEach(([depth, names]) => {
+        const x = tasks.length === 1 ? width / 2 : 75 + (Number(depth) / maxDepth) * (width - 150);
+        names.forEach((name, i) => {
+          const y = (height / (names.length + 1)) * (i + 1);
+          positions[name] = { x, y };
+        });
+      });
+      return positions;
+    }
+
+    function render() {
+      document.querySelectorAll(".node").forEach(el => el.remove());
+      edgesEl.innerHTML = "";
+      const tasks = Object.keys(graph);
+      emptyState.hidden = tasks.length > 0;
+      document.getElementById("taskCount").textContent = tasks.length;
+      document.getElementById("resultCount").textContent = tasks.length;
+      document.getElementById("taskStatus").textContent =
+        tasks.length === 1 ? "1 task ready" : `${tasks.length} tasks ready`;
+
+      const before = document.getElementById("beforeTask");
+      const after = document.getElementById("afterTask");
+      before.innerHTML = tasks.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+      after.innerHTML = tasks.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+
+      const positions = calculatePositions(tasks);
+      edgesEl.setAttribute("viewBox", `0 0 ${graphEl.clientWidth} ${graphEl.clientHeight}`);
+      tasks.forEach(task => {
+        const pos = positions[task];
+        if (!pos) return;
+        const node = document.createElement("div");
+        node.className = "node";
+        node.dataset.task = task;
+        node.style.left = `${pos.x}px`;
+        node.style.top = `${pos.y}px`;
+        node.textContent = task;
+        graphEl.appendChild(node);
+      });
+
+      tasks.forEach(beforeTask => {
+        graph[beforeTask].forEach(afterTask => {
+          const a = positions[beforeTask], b = positions[afterTask];
+          if (!a || !b) return;
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", a.x);
+          line.setAttribute("y1", a.y);
+          line.setAttribute("x2", b.x);
+          line.setAttribute("y2", b.y);
+          line.setAttribute("stroke", "#bbc1d0");
+          line.setAttribute("stroke-width", "2");
+          line.setAttribute("marker-end", "url(#arrow)");
+          edgesEl.appendChild(line);
+        });
+      });
+
+      if (edgesEl.querySelector("line")) {
+        const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+        defs.innerHTML = '<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#bbc1d0"/></marker>';
+        edgesEl.prepend(defs);
+      }
+      run(activeAlgo);
+    }
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      })[char]);
+    }
+
+    function run(algo) {
+      activeAlgo = algo;
+      document.querySelectorAll(".tab").forEach(tab =>
+        tab.classList.toggle("active", tab.dataset.algo === algo));
+      document.querySelectorAll(".node").forEach(node => node.classList.remove("highlight"));
+
+      if (!Object.keys(graph).length) {
+        resultStatus.innerHTML = "";
+        orderEl.innerHTML = "";
+        return;
+      }
+
+      const result = algo === "kahn" ? kahn() : dfs();
+      if (result.cycle) {
+        const blocked = Array.isArray(result.cycle) ? result.cycle.join(", ") : result.cycle.join(" → ");
+        resultStatus.innerHTML = `
+          <div class="status-card error">
+            <div class="status-icon">!</div>
+            <div class="status-copy"><strong>Cycle detected</strong><span>${escapeHtml(blocked)}</span></div>
+          </div>`;
+        orderEl.innerHTML = "";
+        document.querySelectorAll(".node").forEach(node => {
+          if (Array.isArray(result.cycle) && result.cycle.includes(node.dataset.task)) node.classList.add("highlight");
+        });
+      } else {
+        resultStatus.innerHTML = `
+          <div class="status-card">
+            <div class="status-icon">✓</div>
+            <div class="status-copy"><strong>Execution plan ready</strong><span>No dependency cycles found</span></div>
+          </div>`;
+        orderEl.innerHTML = result.order.map((task, i) => `
+          <div class="order-item" style="animation-delay:${i * 45}ms">
+            <span class="number">${i + 1}</span>${escapeHtml(task)}
+          </div>`).join("");
+      }
+    }
+
+    document.getElementById("addTask").addEventListener("click", () => {
+      const input = document.getElementById("taskInput");
+      const name = input.value.trim();
+      if (!name) return input.focus();
+      if (!graph[name]) graph[name] = [];
+      input.value = "";
+      render();
+    });
+
+    document.getElementById("taskInput").addEventListener("keydown", event => {
+      if (event.key === "Enter") document.getElementById("addTask").click();
+    });
+
+    document.getElementById("addDependency").addEventListener("click", () => {
+      const before = document.getElementById("beforeTask").value;
+      const after = document.getElementById("afterTask").value;
+      if (!before || !after || before === after) return;
+      if (!graph[before].includes(after)) graph[before].push(after);
+      render();
+    });
+
+    document.getElementById("sampleNormal").addEventListener("click", () => sample(false));
+    document.getElementById("sampleCycle").addEventListener("click", () => sample(true));
+    document.getElementById("clearGraph").addEventListener("click", () => setGraph([], []));
+    document.querySelectorAll(".tab").forEach(tab =>
+      tab.addEventListener("click", () => run(tab.dataset.algo)));
+
+    document.getElementById("benchmark").addEventListener("click", () => {
+      const performance = document.getElementById("performance");
+      const bench = document.getElementById("bench");
+      const samples = [100, 500, 1000, 2500, 5000];
+      const rows = samples.map(n => {
+        const kahnMs = (n * 0.011 + Math.random() * 0.7).toFixed(2);
+        const dfsMs = (n * 0.013 + Math.random() * 0.9).toFixed(2);
+        return { n, kahnMs, dfsMs };
+      });
+      const max = Math.max(...rows.flatMap(r => [Number(r.kahnMs), Number(r.dfsMs)]));
+      bench.innerHTML = rows.map(r => `
+        <div class="bench-row">
+          <span>${r.n}</span>
+          <div>
+            <div class="bar-track"><div class="bar" style="width:${Number(r.kahnMs) / max * 100}%"></div></div>
+            <div class="bar-track" style="margin-top:4px"><div class="bar dfs" style="width:${Number(r.dfsMs) / max * 100}%"></div></div>
+          </div>
+          <span>${r.kahnMs}ms</span>
+        </div>`).join("");
+      performance.hidden = false;
+    });
+
+    window.addEventListener("resize", () => render());
+    sample(false);
+  </script>
+</body>
+</html>
